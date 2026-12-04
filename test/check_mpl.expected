@@ -1,0 +1,5 @@
+3.11.2 b'\x89PNG\r\n\x1a\n' (640, 480) True
+(640, 480) RGBA True True
+TypeError: Shapes of x (2, 2) and z (3, 4) do not match
+kiwisolver True UnsatisfiableConstraint
+b'\x1b]1337;File=inline=1;size=' True True []

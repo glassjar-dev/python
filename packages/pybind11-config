@@ -1,0 +1,8 @@
+#!/bin/sh
+# pybind11's own tool also names the headers of the Python it runs under, the build
+# machine's. The cross file names the WASI build's; this gives pybind11's alone.
+TOOLS="$(cd "$(dirname "$0")/.." && pwd)/build/tools"
+case "$1" in
+  --includes) echo "-I$("$TOOLS/bin/python" -c 'import pybind11; print(pybind11.get_include())')" ;;
+  *) exec "$TOOLS/bin/pybind11-config" "$@" ;;
+esac

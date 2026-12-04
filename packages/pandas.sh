@@ -11,5 +11,5 @@ printf '#!/bin/sh\nexec "%s" -I "%s" "$@"\n' "$TOOLS/bin/cython" "$NUMPY" > "$BU
 chmod +x "$BUILD/pandas/stub/cython"
 export PATH="$BUILD/pandas/stub:$PATH"
 # versioneer, which names the version, comes from the tools.
-export PYTHONPATH="$BUILD/pandas/stub:$(echo "$TOOLS"/lib/python*/site-packages)"
+export PYTHONPATH="$BUILD/pandas/stub:$TOOLS_SITE"
 build pandas

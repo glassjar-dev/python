@@ -5,7 +5,7 @@
 #                          so imports never inflate), the os.py and lib-dynload landmarks
 #                          getpath uses to find the prefix, and the extension modules and
 #                          shared libraries that are loaded on demand
-#   packages/              wheels of compiled packages, and index.json (packages/build.sh)
+#   packages/              wheels, and index.json (packages/build.sh)
 cd "$(dirname "$0")"
 . ./versions.env
 SDK="$(pwd)/${WASI_SDK_DIR}"
@@ -54,10 +54,11 @@ EOF1
 find "${LIB}" -mindepth 1 -maxdepth 1 ! -name os.py -exec rm -rf {} +
 
 # Loaded on demand: the extension modules (runtime/extensions.sh) and what C++ extension
-# modules need; C ones need only what the program provides. Without debug info and names.
-SHARED="${SDK}/share/wasi-sysroot/lib/wasm32-wasip1"
+# modules need, the C++ library that throws (packages/libcxx.sh); C ones need only what the
+# program provides. Without debug info and names.
 cp -R build/lib-dynload "${LIB}/lib-dynload"
-cp "${SHARED}/noeh/libc++.so" "${SHARED}/noeh/libc++abi.so" "${SHARED}/libsetjmp.so" "${STAGE}/usr/local/lib/"
+cp build/libcxx/lib/libc++.so build/libcxx/lib/libc++abi.so build/libcxx/lib/libunwind.so \
+  "${SDK}/share/wasi-sysroot/lib/wasm32-wasip1/libsetjmp.so" "${STAGE}/usr/local/lib/"
 find "${STAGE}" -name '*.so' -exec "${SDK}/bin/llvm-strip" --strip-all --keep-section=dylink.0 {} \;
 python3 - "${STAGE}" "${OUT}/python-stdlib.tar.gz" <<'EOF2'
 import gzip, os, sys, tarfile

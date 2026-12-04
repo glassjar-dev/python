@@ -334,11 +334,25 @@ class Loader {
         imports[module][name] = this.#gotEntry(module, name, weak);
       } else if (module === 'env' && kind === 'function') {
         env[name] = this.#bindFunction(name);
+      } else if (module === 'env' && kind === 'tag') {
+        env[name] = this.#tag(name);
       } else if (module === 'env' && !(name in env)) {
         throw new Error(`${library.name}: unsupported import env.${name} (${kind})`);
       }
     }
     return imports;
+  }
+
+  /**
+   * Every module has to share a tag for a throw in one to be caught in another.
+   * libsetjmp defines the tag longjmp throws; nothing defines the C++ one, so it is made here.
+   */
+  #tag(name) {
+    for (const library of this.libraries.values()) {
+      if (library.exports?.[name] instanceof WebAssembly.Tag) return library.exports[name];
+    }
+    if (name === '__cpp_exception') return (this.exceptionTag ??= new WebAssembly.Tag({ parameters: ['i32'] }));
+    throw new Error(`undefined tag: ${name}`);
   }
 
   /**

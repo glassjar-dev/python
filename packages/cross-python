@@ -10,7 +10,7 @@ export _PYTHON_HOST_PLATFORM=wasi-wasm32
 export _PYTHON_PROJECT_BASE="$BUILD"
 export PYTHONPATH="$BUILD/build/lib.wasi-wasm32-${CPYTHON_VERSION%.*}${PYTHONPATH:+:$PYTHONPATH}"
 for python in "$ROOT"/cpython/cross-build/*/python.exe "$ROOT"/cpython/cross-build/*/python; do
-  [ -x "$python" ] && exec "$python" "$@"
+  [ -f "$python" ] && [ -x "$python" ] && exec "$python" "$@"
 done
 echo "no build python under cpython/cross-build: run build.sh first" >&2
 exit 1

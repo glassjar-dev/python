@@ -5,6 +5,8 @@
 # - only a shared module may leave symbols for the loader to bind, so configure-time link
 #   checks (does this function exist?) still fail when they should.
 # Assertions name their file; -fmacro-prefix-map keeps this checkout's path out of them.
+# When linking, clang would run a wasm-opt it finds on the PATH; --no-wasm-opt keeps the
+# build the same on machines with and without one.
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 . "$ROOT/versions.env"
 SDK="$ROOT/$WASI_SDK_DIR"
@@ -18,5 +20,5 @@ for arg in "$@"; do
     *) args+=("$arg") ;;
   esac
 done
-[ -n "$shared" ] && args+=(-Wl,--unresolved-symbols=import-dynamic)
+[ -n "$shared" ] && args+=(-Wl,--unresolved-symbols=import-dynamic --no-wasm-opt)
 exec "$SDK/bin/$compiler" "--sysroot=$SDK/share/wasi-sysroot" --target=wasm32-wasip1 "-fmacro-prefix-map=$ROOT=/build" "${args[@]}"

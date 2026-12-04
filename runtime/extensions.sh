@@ -11,7 +11,8 @@ FFI="$ROOT/build/libffi"
 OUT="$ROOT/build/lib-dynload"
 TAG="$(echo "${CPYTHON_VERSION%.*}" | tr -d .)"                 # 315
 # -fmacro-prefix-map: assertions name their file, and must not name this checkout.
-CC=("$SDK/bin/clang" "--sysroot=$SDK/share/wasi-sysroot" --target=wasm32-wasip1 -O2 -fPIC -shared
+# --no-wasm-opt: clang would run a wasm-opt it finds on the PATH, and not every machine has one.
+CC=("$SDK/bin/clang" "--sysroot=$SDK/share/wasi-sysroot" --target=wasm32-wasip1 -O2 -fPIC -shared --no-wasm-opt
     -Wl,--unresolved-symbols=import-dynamic -D_WASI_EMULATED_SIGNAL -D_WASI_EMULATED_GETPID
     -D_WASI_EMULATED_PROCESS_CLOCKS -DPy_BUILD_CORE_MODULE "-fmacro-prefix-map=$ROOT=/build"
     "-I$ROOT/cpython/Include" "-I$ROOT/cpython/Include/internal" "-I$ROOT/cpython/cross-build/wasm32-wasip1")

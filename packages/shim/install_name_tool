@@ -1,0 +1,3 @@
+#!/bin/sh
+# meson fixes up install names on a macOS build machine; wasm modules have none.
+exit 0

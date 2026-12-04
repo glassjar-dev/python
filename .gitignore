@@ -5,3 +5,8 @@ stage/
 dist/
 *.log
 *.tar.gz
+release-*/
+build/
+release/
+# The experiments the tracked scripts came from.
+dynlink/

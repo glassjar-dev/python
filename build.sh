@@ -1,6 +1,8 @@
 #!/bin/sh -e
-# Builds glassjar's CPython for wasm32-wasip1 end to end: WASI SDK, the C libraries for the
-# optional modules, CPython itself (Platforms/WASI), then dist/ for the engine.
+# Builds glassjar's Python runtime for wasm32-wasip1 end to end: WASI SDK, the C libraries
+# for the optional modules, CPython itself (Platforms/WASI), the program that hosts
+# extension modules and the modules it loads on demand (runtime/), the package wheels
+# (packages/), then release/<version>/ for the engine.
 cd "$(dirname "$0")"
 . ./versions.env
 if [ ! -d "${WASI_SDK_DIR}" ]; then
@@ -15,4 +17,9 @@ SDK="$(pwd)/${WASI_SDK_DIR}"
   && python3 Platforms/WASI build-python --quiet \
   && python3 Platforms/WASI configure-host --quiet --wasi-sdk "${SDK}" -- --prefix=/usr/local --without-system-libmpdec \
   && python3 Platforms/WASI make-host --quiet)
+./runtime/link.sh
+./runtime/libffi/build.sh
+./runtime/extensions.sh
+./packages/build.sh
 ./package.sh
+./test/run.sh

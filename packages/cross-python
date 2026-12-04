@@ -1,0 +1,16 @@
+#!/bin/sh
+# The build machine's CPython of the runtime's version (CPython's WASI build makes one),
+# answering sysconfig questions as the WASI build would: the way CPython's own cross build
+# runs its build python.
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+. "$ROOT/versions.env"
+BUILD="$ROOT/cpython/cross-build/wasm32-wasip1"
+export _PYTHON_SYSCONFIGDATA_NAME=_sysconfigdata__wasi_wasm32-wasi
+export _PYTHON_HOST_PLATFORM=wasi-wasm32
+export _PYTHON_PROJECT_BASE="$BUILD"
+export PYTHONPATH="$BUILD/build/lib.wasi-wasm32-${CPYTHON_VERSION%.*}${PYTHONPATH:+:$PYTHONPATH}"
+for python in "$ROOT"/cpython/cross-build/*/python.exe "$ROOT"/cpython/cross-build/*/python; do
+  [ -x "$python" ] && exec "$python" "$@"
+done
+echo "no build python under cpython/cross-build: run build.sh first" >&2
+exit 1

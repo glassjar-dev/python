@@ -1,0 +1,22 @@
+#!/bin/bash
+# The WASI SDK's compiler (clang, or clang++ when called as wasi-c++) as meson expects a
+# compiler to behave:
+# - wasm-ld has no --start-group/--end-group (it rescans archives anyway), so they are dropped;
+# - only a shared module may leave symbols for the loader to bind, so configure-time link
+#   checks (does this function exist?) still fail when they should.
+# Assertions name their file; -fmacro-prefix-map keeps this checkout's path out of them.
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+. "$ROOT/versions.env"
+SDK="$ROOT/$WASI_SDK_DIR"
+case "$0" in *c++) compiler=clang++ ;; *) compiler=clang ;; esac
+args=()
+shared=
+for arg in "$@"; do
+  case "$arg" in
+    -Wl,--start-group|-Wl,--end-group) ;;
+    -shared) shared=1; args+=("$arg") ;;
+    *) args+=("$arg") ;;
+  esac
+done
+[ -n "$shared" ] && args+=(-Wl,--unresolved-symbols=import-dynamic)
+exec "$SDK/bin/$compiler" "--sysroot=$SDK/share/wasi-sysroot" --target=wasm32-wasip1 "-fmacro-prefix-map=$ROOT=/build" "${args[@]}"

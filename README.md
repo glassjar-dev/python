@@ -129,12 +129,14 @@ checkout are replaced with `/build` (`-fmacro-prefix-map` for the files assertio
 `sed` for recorded configuration).
 
 Between macOS and Linux most files are byte-identical too: the standard library's modules,
-`_ctypes`, `mmap`, the pandas wheel and all but one of numpy's modules. These differ:
+`_ctypes`, `mmap`, the C++ libraries, all but one of numpy's modules, every module of
+contourpy, and the pandas, matplotlib, kiwisolver and pillow wheels whole. These differ:
 
 - `python.wasm` and numpy's `_multiarray_umath`: a few bytes in one function each (two
   stack slots in the other order). The WASI SDK's compiler and prebuilt libraries are not
   the same build on each platform.
 - `_sysconfigdata`/`_sysconfig_vars` in the standard library (the build machine's triple
-  and wasmtime path) and `numpy/__config__.py` (its operating system and processor).
+  and wasmtime path), and `numpy/__config__.py` and `contourpy/util/_build_config.py` (its
+  operating system and processor).
 
 CI (`.github/workflows/build.yml`) runs the same build on Linux.

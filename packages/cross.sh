@@ -18,7 +18,10 @@ if [ ! -x "$TOOLS/bin/cython" ]; then
   python3 -m venv "$TOOLS"
   "$TOOLS/bin/pip" install -q "cython==$CYTHON_VERSION" "ninja==$NINJA_VERSION" "versioneer==$VERSIONEER_VERSION"
 fi
-export PATH="$ROOT/packages/shim:$TOOLS/bin:$PATH"
+export PATH="$TOOLS/bin:$PATH"
+# On macOS meson fixes up install names, which wasm modules do not have. Elsewhere it must
+# not find the stand-in: finding one, it goes on to call otool.
+[ "$(uname -s)" != Darwin ] || export PATH="$ROOT/packages/shim:$PATH"
 meson() { "$TOOLS/bin/python" "$BUILD/numpy/src/vendored-meson/meson/meson.py" "$@"; }
 
 flags="'-fPIC', '-D_WASI_EMULATED_SIGNAL', '-D_WASI_EMULATED_GETPID', '-D_WASI_EMULATED_PROCESS_CLOCKS', '-I$ROOT/cpython/Include', '-I$ROOT/cpython/cross-build/wasm32-wasip1'"

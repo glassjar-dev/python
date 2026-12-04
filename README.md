@@ -100,12 +100,21 @@ be in the index too, or the engine cannot install it.
 
 ## Reproducibility
 
-Everything is rebuilt from the pinned inputs in `versions.env`. `python.wasm`, the extension
-modules and the modules inside the wheels are byte-identical wherever the checkout is: paths
-of the checkout are replaced with `/build` (`-fmacro-prefix-map` for the files assertions
-name, `sed` for recorded configuration). What still records the build machine is
-`_sysconfigdata`/`_sysconfig_vars` in the standard library (its triple, wasmtime path) and
-`numpy/__config__.py` (its operating system and processor), so `python-stdlib.tar.gz` and
-the numpy wheel differ between macOS and Linux in those files only.
+Everything is rebuilt from the pinned inputs in `versions.env`, and no tool of the build
+machine ends up in the output: clang is kept from running a `wasm-opt` it finds on the `PATH`.
+
+On one platform the release is byte-identical wherever the checkout is. Paths of the
+checkout are replaced with `/build` (`-fmacro-prefix-map` for the files assertions name,
+`sed` for recorded configuration).
+
+Between macOS and Linux most files are byte-identical too: the standard library's modules,
+`_ctypes`, `mmap`, the pandas wheel and all but one of numpy's modules. These differ:
+
+- `python.wasm` and numpy's `_multiarray_umath`: a few bytes in one function each (two
+  stack slots in the other order). The WASI SDK's compiler and prebuilt libraries are not
+  the same build on each platform.
+- `libc++abi.so`, which is copied from the WASI SDK.
+- `_sysconfigdata`/`_sysconfig_vars` in the standard library (the build machine's triple
+  and wasmtime path) and `numpy/__config__.py` (its operating system and processor).
 
 CI (`.github/workflows/build.yml`) runs the same build on Linux.

@@ -35,11 +35,22 @@ modules (`clang -shared`) that the loader binds to it.
 - `usr/local/lib/python3.15/os.py` and `lib-dynload/`: the landmarks `getpath` uses to find
   the prefix. `lib-dynload` holds `_ctypes` and `mmap`, the two standard-library modules
   that are loaded on demand; all others are linked into `python.wasm`.
-- `usr/local/lib/libc++.so`, `libc++abi.so`, `libsetjmp.so`: what C++ extension modules need.
+- `usr/local/lib/libc++.so`, `libc++abi.so`, `libunwind.so`, `libsetjmp.so`: what C++
+  extension modules need. The first three are built here from LLVM's source with C++
+  exceptions (`-fwasm-exceptions`); the WASI SDK's shared ones cannot throw.
 
 `packages/`: wheels (`cp315-cp315-wasi_wasm32` for compiled packages) and `index.json`,
 which lists each wheel's file, checksum, size and requirements. Every wheel carries
 unchecked-hash `.pyc` files, because a browser run starts from an empty cache.
+
+| Compiled | Pure Python, repacked from PyPI |
+| --- | --- |
+| numpy, pandas | python-dateutil, tzdata |
+| matplotlib, contourpy, kiwisolver, pillow | cycler, fonttools, packaging, pyparsing |
+
+matplotlib draws with its Agg backend. Its wheel also carries `glassjar_plot`, a backend that
+prints figures to a terminal as inline images (`MPLBACKEND=module://glassjar_plot`). pillow
+reads and writes PNG only (zlib; no JPEG, FreeType or other codecs).
 
 ## Layout
 
@@ -51,9 +62,10 @@ unchecked-hash `.pyc` files, because a browser run starts from an empty cache.
 | `runtime/link.sh`, `dl-import.c` | Links `build/python.wasm` from the objects of CPython's WASI build. |
 | `runtime/libffi/` | libffi for `wasm32-wasip1` into `build/libffi`. |
 | `runtime/extensions.sh` | `_ctypes` and `mmap` into `build/lib-dynload`. |
-| `packages/cross.sh` | What compiled packages share: build tools, the meson cross file, download and build steps. |
-| `packages/wasi-cc`, `wasi-c++`, `cross-python`, `shim/` | The compiler and Python that meson is given. |
-| `packages/numpy.sh`, `pandas.sh` | One compiled package each, into `build/<name>/install`. |
+| `packages/cross.sh` | What compiled packages share: build tools, the meson cross files, download and build steps. |
+| `packages/wasi-cc`, `wasi-c++`, `cross-python`, `pybind11-config`, `shim/` | The compiler, Python and pybind11 that meson is given. |
+| `packages/libcxx.sh` | libc++, libc++abi and libunwind with C++ exceptions into `build/libcxx`. |
+| `packages/numpy.sh`, `pandas.sh`, `contourpy.sh`, `kiwisolver.sh`, `pillow.sh`, `matplotlib.sh` | One compiled package each, into `build/<name>/install`. |
 | `packages/wheel.py`, `build.sh` | Wheels and `index.json` into `build/wheels`. |
 | `package.sh` | Assembles `release/<version>/`. |
 | `test/` | A Node loader in the engine's role, and checks that run a release under it. |
@@ -62,8 +74,9 @@ Downloads go to `deps/`, everything built to `build/`, and neither is tracked.
 
 ## Build
 
-Needs Python 3.11+, Node 22+, `wasmtime`, `pkg-config`, `rsync` and network access (sources,
-and PyPI for wheel metadata and the pure-Python wheels).
+Needs Python 3.11+, Node 22+, `wasmtime`, `pkg-config`, `rsync`, `cmake`, `git` and network
+access (sources, what matplotlib's build downloads, and PyPI for wheel metadata and the
+pure-Python wheels).
 
 ```sh
 ./build.sh
@@ -98,6 +111,14 @@ A compiled package that builds with meson needs:
 Then `./packages/build.sh && ./package.sh && ./test/run.sh`. A package's requirements must
 be in the index too, or the engine cannot install it.
 
+C++ that throws is built as `contourpy.sh` is: with `WASI_EXCEPTIONS=1`, which makes
+`wasi-c++` compile with `-fwasm-exceptions` and link against the libraries of `libcxx.sh`,
+and with `build/cxx.cross`, which adds `setjmp` for C that needs it. A package without a
+meson build is compiled file by file (`kiwisolver.sh`, `pillow.sh`).
+
+A wheel that was published never changes. To rebuild a package at the same version, give
+its `wheel build` line the next `--build` number, as matplotlib has.
+
 ## Reproducibility
 
 Everything is rebuilt from the pinned inputs in `versions.env`, and no tool of the build
@@ -113,7 +134,6 @@ Between macOS and Linux most files are byte-identical too: the standard library'
 - `python.wasm` and numpy's `_multiarray_umath`: a few bytes in one function each (two
   stack slots in the other order). The WASI SDK's compiler and prebuilt libraries are not
   the same build on each platform.
-- `libc++abi.so`, which is copied from the WASI SDK.
 - `_sysconfigdata`/`_sysconfig_vars` in the standard library (the build machine's triple
   and wasmtime path) and `numpy/__config__.py` (its operating system and processor).
 

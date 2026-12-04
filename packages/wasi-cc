@@ -4,21 +4,32 @@
 # - wasm-ld has no --start-group/--end-group (it rescans archives anyway), so they are dropped;
 # - only a shared module may leave symbols for the loader to bind, so configure-time link
 #   checks (does this function exist?) still fail when they should.
+# - one thread runs everything, so -pthread is dropped.
 # Assertions name their file; -fmacro-prefix-map keeps this checkout's path out of them.
 # When linking, clang would run a wasm-opt it finds on the PATH; --no-wasm-opt keeps the
 # build the same on machines with and without one.
+# With WASI_EXCEPTIONS set, C++ is compiled with exceptions, and shared modules are linked
+# against the C++ library that throws (libcxx.sh) in place of the SDK's, which cannot.
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 . "$ROOT/versions.env"
 SDK="$ROOT/$WASI_SDK_DIR"
-case "$0" in *c++) compiler=clang++ ;; *) compiler=clang ;; esac
 args=()
+libraries=()
+case "$0" in
+  *c++) compiler=clang++
+    if [ -n "$WASI_EXCEPTIONS" ]; then
+      args=(-fwasm-exceptions)
+      libraries=(-nostdlib++ "-L$ROOT/build/libcxx/lib" -lc++ -lc++abi -lunwind)
+    fi ;;
+  *) compiler=clang ;;
+esac
 shared=
 for arg in "$@"; do
   case "$arg" in
-    -Wl,--start-group|-Wl,--end-group) ;;
+    -Wl,--start-group|-Wl,--end-group|-pthread) ;;
     -shared) shared=1; args+=("$arg") ;;
     *) args+=("$arg") ;;
   esac
 done
-[ -n "$shared" ] && args+=(-Wl,--unresolved-symbols=import-dynamic --no-wasm-opt)
+[ -n "$shared" ] && args+=("${libraries[@]}" -Wl,--unresolved-symbols=import-dynamic --no-wasm-opt)
 exec "$SDK/bin/$compiler" "--sysroot=$SDK/share/wasi-sysroot" --target=wasm32-wasip1 "-fmacro-prefix-map=$ROOT=/build" "${args[@]}"

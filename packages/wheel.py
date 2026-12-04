@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes the wheels glassjar serves, and the index that lists them.
 
-  wheel.py build  --site DIR --name numpy --version 2.5.5 --package numpy [--require REQ]... OUT
+  wheel.py build  --site DIR --name numpy --version 2.5.5 --package numpy [--require REQ]... [--build N] OUT
       A wheel of a package that was cross-built and installed under DIR (a site-packages
       directory). Its name, summary and requirements are those of the release on PyPI.
   wheel.py repack NAME==VERSION OUT
@@ -103,8 +103,12 @@ def build(args):
         (dist_info / "METADATA").write_text("\n".join(metadata) + "\n")
         (dist_info / "WHEEL").write_text(
             f"Wheel-Version: 1.0\nGenerator: glassjar\nRoot-Is-Purelib: false\nTag: {TAG}\n"
+            + (f"Build: {args.build}\n" if args.build else "")
         )
-        write_wheel(tree, dist_info, pathlib.Path(args.out) / f"{normalized(args.name)}-{args.version}-{TAG}.whl")
+        build_tag = f"-{args.build}" if args.build else ""
+        write_wheel(
+            tree, dist_info, pathlib.Path(args.out) / f"{normalized(args.name)}-{args.version}{build_tag}-{TAG}.whl"
+        )
 
 
 def repack(args):
@@ -161,6 +165,8 @@ command.add_argument("--name", required=True)
 command.add_argument("--version", required=True)
 command.add_argument("--package", action="append", required=True)
 command.add_argument("--require", action="append", default=[])
+# A published wheel never changes: a rebuild of the same version gets the next build number.
+command.add_argument("--build", type=int)
 command.add_argument("out")
 command.set_defaults(run=build)
 command = commands.add_parser("repack")
